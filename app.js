@@ -1,7 +1,7 @@
 (() => {
 'use strict';
 const BOOK=window.VALE_BOOK, CORE=window.ValeCore, AVATAR=window.ValeAvatar, STORE='vale-study-book-v02';
-const APP_VERSION='0.15.0';
+const APP_VERSION='0.15.1';
 const TESTING=window.ValeTesting?.create(localStorage,STORE);
 const avatarStorage=TESTING?.avatarStorage(AVATAR.KEY)||localStorage;
 let switchingProgress=false;

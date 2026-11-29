@@ -36,7 +36,12 @@ async function run() {
   let markup;
   let message;
   const results = {};
-  const viewer = { querySelector: () => ({ focus() {} }) };
+  const dialog = new EventTarget();
+  dialog.showModal = () => { dialog.open = true; };
+  const viewer = {
+    closest: () => dialog,
+    replaceChildren() { this.innerHTML = ''; }
+  };
   global.location = { hash: '#inventors' };
   global.document = { querySelector: selector => selector === '#inventor-results' ? results : viewer };
   const options = {
@@ -66,10 +71,16 @@ async function run() {
   app.render([first]);
   assert.doesNotMatch(markup, /<iframe/);
   assert.match(markup, /Open file in browser/);
-  const button = {};
+  assert.match(markup, /<dialog class="inventor-video-dialog"/);
+  assert.match(markup, /aria-label="Close video"/);
+  let restoredFocus = false;
+  const button = { focus: () => { restoredFocus = true; } };
   app.showPreview(button);
+  assert.equal(dialog.open, true);
   assert.match(viewer.innerHTML, /src="https:\/\/drive\.google\.com\/file\/d\/fictional-video-2\/preview"/);
-  assert.equal(button.hidden, true);
+  dialog.dispatchEvent(new Event('close'));
+  assert.equal(viewer.innerHTML, '');
+  assert.equal(restoredFocus, true);
   console.log('Inventors catalog, local storage, search, and on-demand preview passed');
 }
 run().catch(error => { console.error(error); process.exitCode = 1; });

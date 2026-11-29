@@ -41,6 +41,7 @@
     template: ['Шаблон', 'Шаблон', 'Template'],
     folder: ['Подборка', 'Збирка', 'Collection'],
     watch: ['Смотреть', 'Погледај', 'Watch'],
+    closeVideo: ['Закрыть видео', 'Затвори видео', 'Close video'],
     read: ['Открыть', 'Отвори', 'Open'],
     preview: ['Открыть просмотр', 'Отвори преглед', 'Open preview'],
     online: ['Для просмотра файлов нужен интернет.', 'За преглед датотека потребан је интернет.', 'Viewing files requires internet.'],
@@ -176,7 +177,11 @@
         const item = entry.item;
         const kind = TYPES[item.mime];
         const previewable = kind !== 'template';
-        shell(`${crumbs(entry.parents)}<section class="panel inventor-view"><p class="eyebrow">${t(kind)} · ${escapeHTML(size(item.size))}</p><h1>${escapeHTML(title(item))}</h1><div class="inventor-view-actions">${previewable ? `<button class="primary" data-action="inventor-preview">${kind === 'video' ? '▶ ' + t('watch') : t('preview')}</button>` : ''}<a class="secondary" href="${escapeHTML(item.url)}" target="_blank" rel="noopener noreferrer">${t('fallback')} ↗</a></div><div id="inventor-viewer"></div><p class="small-note">${previewable ? t('fallbackHelp') : t('online')}</p></section>`, 'inventors');
+        const heading = escapeHTML(title(item));
+        const viewer = kind === 'video'
+          ? `<dialog class="inventor-video-dialog" aria-labelledby="inventor-video-title"><div class="inventor-video-bar"><h2 id="inventor-video-title">${heading}</h2><form method="dialog"><button class="secondary" autofocus aria-label="${t('closeVideo')}"><span aria-hidden="true">×</span></button></form></div><div id="inventor-viewer"></div></dialog>`
+          : '<div id="inventor-viewer"></div>';
+        shell(`${crumbs(entry.parents)}<section class="panel inventor-view"><p class="eyebrow">${t(kind)} · ${escapeHTML(size(item.size))}</p><h1>${heading}</h1><div class="inventor-view-actions">${previewable ? `<button class="primary" data-action="inventor-preview">${kind === 'video' ? '▶ ' + t('watch') : t('preview')}</button>` : ''}<a class="secondary" href="${escapeHTML(item.url)}" target="_blank" rel="noopener noreferrer">${t('fallback')} ↗</a></div>${viewer}<p class="small-note">${previewable ? t('fallbackHelp') : t('online')}</p></section>`, 'inventors');
         return;
       }
       const nextScope = entry?.item.id || null;
@@ -226,7 +231,16 @@
       if (!host || !item || !['video', 'guide', 'image'].includes(TYPES[item.mime])) return;
       const url = new URL(item.url);
       url.pathname = '/file/d/' + item.id + '/preview';
-      host.innerHTML = `<iframe class="inventor-player ${item.mime === 'video/mp4' ? '' : 'inventor-document'}" src="${escapeHTML(url.href)}" title="${escapeHTML(title(item))}" allow="fullscreen; encrypted-media; picture-in-picture" allowfullscreen referrerpolicy="no-referrer"></iframe>`;
+      const dialog = host.closest('.inventor-video-dialog');
+      host.innerHTML = `<iframe class="inventor-player" src="${escapeHTML(url.href)}" title="${escapeHTML(title(item))}" allow="fullscreen; encrypted-media; picture-in-picture" allowfullscreen referrerpolicy="no-referrer"></iframe>`;
+      if (dialog) {
+        dialog.addEventListener('close', () => {
+          host.replaceChildren();
+          button.focus();
+        }, { once: true });
+        dialog.showModal();
+        return;
+      }
       host.querySelector('iframe').focus();
       button.hidden = true;
     }
