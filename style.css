@@ -509,3 +509,7 @@ body{padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-i
   .inventor-toolbar { margin-top: 15px; }
   .inventor-view-actions { align-items: stretch; flex-direction: column; text-align: center; }
 }
+
+.workbook-entry { margin: 16px 0 25px; }
+.workbook-entry p { margin: 0 0 9px; }
+.workbook-entry .secondary { display: inline-flex; }
