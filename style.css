@@ -513,3 +513,43 @@ body{padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-i
 .workbook-entry { margin: 16px 0 25px; }
 .workbook-entry p { margin: 0 0 9px; }
 .workbook-entry .secondary { display: inline-flex; }
+
+.english-sections { flex-wrap: wrap; }
+.english-workbook-head { margin-bottom: 18px; }
+#english-workbook-viewer { scroll-margin-block-start: 8px; }
+#english-workbook-viewer:empty { display: none; }
+#english-workbook-viewer iframe {
+ display: block;
+ width: 100%;
+ height: min(80vh, 850px);
+ height: min(80dvh, 850px);
+ min-height: 345px;
+ border: 1px solid #bfd6ec;
+ border-radius: 16px;
+ background: #edf5ff;
+ margin-bottom: 20px;
+}
+.english-workbook-layout { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 0.85fr); gap: 16px; align-items: start; }
+.english-workbook-layout .panel, .english-custom-panel { margin: 0; }
+.english-workbook-index summary { color: var(--ink); font-weight: 750; cursor: pointer; }
+.english-workbook-index ul { list-style: none; margin: 10px 0 0; padding: 0; }
+.english-workbook-index li { display: flex; justify-content: space-between; gap: 14px; padding: 7px 0; border-bottom: 1px solid #e2edf6; font-size: 14px; }
+.english-workbook-index li span:last-child { flex: none; color: var(--muted); font-variant-numeric: tabular-nums; }
+.english-workbook-layout select, .english-workbook-layout textarea {
+ box-sizing: border-box; width: 100%; border: 1px solid #abc5df; border-radius: 9px;
+ font: inherit; padding: 9px 10px; color: var(--ink); background: #f9fcff;
+}
+.english-workbook-layout select { min-height: 44px; }
+.english-workbook-layout textarea { resize: vertical; }
+.english-add-form .english-workbook-done { flex-flow: row; align-items: center; }
+.english-add-form .english-workbook-done input { min-height: 23px; width: 23px; accent-color: #1e70eb; }
+.english-custom-panel { max-width: 680px; }
+.english-plural { border: 1px solid #c8ddf0; background: #f6fbff; border-radius: 12px; padding: 10px 13px; }
+.english-plural summary { cursor: pointer; font-weight: 650; min-height: 30px; }
+.english-plural label + label { margin-top: 9px; }
+.english-word-edit { display: block; text-decoration: underline; min-height: 28px; margin-top: 4px; }
+.english-word-row .english-form-kind { color: #325b83; }
+@media (max-width: 700px) {
+ .english-workbook-layout { grid-template-columns: minmax(0, 1fr); }
+ #english-workbook-viewer iframe { height: 77vh; height: 77dvh; border-radius: 12px; }
+}

@@ -25,7 +25,6 @@ const L={
  pronunciation:['Озвучка слов учебника загружается по нажатию. Нужен интернет. Это отдельные подготовленные аудиофайлы.','Аудио речи из уџбеника учитава се на додир. Потребан је интернет. То су посебно припремљене аудио-датотеке.','Textbook word audio loads when tapped. Internet is required. These are separately prepared audio files.'],
  voiceError:['Озвучка своего слова недоступна. Добавь к нему прямую ссылку на аудиофайл.','Аудио твоје речи није доступан. Додај директну везу до аудио-датотеке.','Audio for your own word is unavailable. Add a direct audio file link.'],
  speaking:['Произношу…','Изговарам…','Speaking…'],sources:['Материалы курса','Материјали курса','Course materials'],textbook:['Учебник','Уџбеник','Textbook'],workbook:['Рабочая тетрадь','Радна свеска','Workbook'],demo:['Электронный демоурок','Електронски демо-час','Digital demo lesson'],
- scope:['В приложении — словарник, тесты на слова, аудио и первые задания по грамматике. Полный курс ещё не перенесён.','Апликација садржи речник, тестове речи, аудио и прве граматичке задатке. Цео курс још није пренет.','The app includes vocabulary, word tests, audio and initial grammar exercises. The full course is not imported yet.'],
  local:['Слова и интервалы сохраняются на этом устройстве.','Речи и размаци се чувају на овом уређају.','Words and review intervals are saved on this device.'],
  englishWord:['Слово или выражение по-английски','Реч или израз на енглеском','English word or phrase'],russian:['Перевод на русский','Превод на руски','Russian meaning'],serbian:['Перевод на сербский (необязательно)','Превод на српски (није обавезно)','Serbian meaning (optional)'],
  audioURL:['Ссылка на аудиофайл HTTPS (необязательно)','HTTPS веза до аудио-датотеке (није обавезно)','HTTPS audio file URL (optional)'],urlHelp:['Нужна прямая ссылка на запись, например MP3. Если ссылки нет, слово прочитает голос устройства.','Потребна је директна веза до снимка, на пример MP3. Без везе реч изговара глас уређаја.','Use a direct audio file link, such as MP3. Without a link, the device voice reads the word.'],
@@ -33,6 +32,16 @@ const L={
  emptyOwn:['Добавь сюда слова из своего словарика. Они будут повторяться вместе со словами учебника.','Додај речи из свог речника. Понављаће се заједно са речима из уџбеника.','Add words from your own notebook. They will be reviewed alongside textbook vocabulary.'],
  newWord:['Новое','Ново','New'],ready:['К повторению','За понављање','Due'],later:['Позже','Касније','Later'],home:['Английский','Енглески','English'],
  collection:['Словарник: {n} слов · 10 тем','Речник: {n} речи · 10 тема','Vocabulary: {n} words · 10 topics'],
+ edit:['Изменить','Измени','Edit'],
+ editWord:['Изменить слово','Измени реч','Edit word'],
+ cancelEdit:['К моим словам','На моје речи','Back to my words'],
+ singular:['Единственное число','Једнина','Singular'],
+ plural:['Множественное число','Множина','Plural'],
+ addPlural:['Добавить множественное число','Додај множину','Add plural'],
+ pluralHelp:['Обе формы попадут в карточки и тесты.','Оба облика иду у картице и тестове.','Both forms go into flashcards and tests.'],
+ pluralInvalid:['Введи форму множественного числа и её русский перевод.','Упиши облик множине и његов превод на руски.','Enter the plural form and its Russian meaning.'],
+ changed:['Слово сохранено','Реч је сачувана','Word saved'],
+ savedPlural:['Обе формы добавлены в повторение','Оба облика су додата за понављање','Both forms added to review'],
  holiday:['Праздники','Празници','Holidays'],starter:['Вводный раздел','Уводни део','Starter'],allAudio:['Все 61 записи','Сви 61 снимак','All 61 tracks']
 };
 const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -46,6 +55,7 @@ function create(ctx){
  const words=()=>[...D.words,...state().customWords];
  let section='words';
  const practice=window.ValePracticeUI?.create({frame,lang,words,getState:state,saveState:commit,stopMedia,audioStatus});
+ const workbook=window.ValeEnglishWorkbook?.create({frame,lang,getState:state,saveState:commit,toast:ctx.toast,data:D});
  const word=id=>words().find(w=>w.id===id);
  const topic=id=>D.topics.find(u=>u.id===id);
  const hasSession=()=>state().session&&state().session.index<state().session.ids.length;
@@ -68,7 +78,7 @@ function create(ctx){
   if(audio){audio.onwaiting=audio.onstalled=audio.onplaying=audio.onpause=audio.onended=audio.onerror=null;audio.pause();audio.removeAttribute('src');audio.load();audio=null;}
   if(window.speechSynthesis)window.speechSynthesis.cancel();
  }
- function frame(content){const links=[['words','#english','wordsTab'],['quiz','#english/quiz','quizTab'],['grammar','#english/grammar','grammarTab']];ctx.shell(`<nav class="subject-tabs english-sections" aria-label="${t('englishSections')}">${links.map(([id,href,label])=>`<a href="${href}" class="${section===id?'active':''}" ${section===id?'aria-current="page"':''}>${t(label)}</a>`).join('')}</nav>`+content,'english');document.title='Valja Study · '+t('title');}
+ function frame(content){const links=[['words','#english','wordsTab'],['quiz','#english/quiz','quizTab'],['grammar','#english/grammar','grammarTab'],...(workbook?[['workbook','#english/workbook','workbook']]:[])];ctx.shell(`<nav class="subject-tabs english-sections" aria-label="${t('englishSections')}">${links.map(([id,href,label])=>`<a href="${href}" class="${section===id?'active':''}" ${section===id?'aria-current="page"':''}>${t(label)}</a>`).join('')}</nav>`+content,'english');document.title='Valja Study · '+t('title');}
  function crumb(label){return `<div class="breadcrumb"><a href="#english">${t('home')}</a><span>›</span><span>${esc(label)}</span></div>`;}
  function studyButton(unit='all'){
   const resume=hasSession();const n=C.queue(words(),state(),unit).length;
@@ -77,21 +87,43 @@ function create(ctx){
  function metrics(list){const s=C.stats(list,state());return `<div class="english-metrics">${[['due',s.due],['unseen',s.new],['learned',s.learned]].map(([key,n])=>`<div><b>${n}</b><span>${t(key)}</span></div>`).join('')}</div>`;}
  function home(){
   const all=words();
-  frame(`<section class="hero english-hero"><div><div class="eyebrow">Smiles 4 · ${t('dictionary')}</div><h1>${t('hero')}</h1><p>${t('intro')}</p><div class="hero-buttons">${studyButton()}<a class="secondary" href="#english/words">${t('browse')}</a></div><small>${t('collection',{n:D.words.length})}</small></div><div class="english-card-art" aria-hidden="true"><span>listen · remember · repeat</span><b>hello<span>!</span></b><small>привет · здраво</small><i>Aa</i></div></section>${metrics(all)}<div class="overview-row"><div><h2>${t('topics')}</h2><p>${t('local')}</p></div><a class="secondary" href="#english/custom">＋ ${t('own')}</a></div><div class="chapters english-topics">${D.topics.map(u=>{const list=D.words.filter(w=>w.unit===u.id),s=C.stats(list,state());return `<a href="#english/unit/${u.id}" class="chapter"><div class="chapter-top"><span class="chapter-icon blue" aria-hidden="true">Aa</span><span class="chapter-number">${u.id.padStart(2,'0')}</span></div><h3>${esc(title(u))}</h3><p class="chapter-desc">${t('page',{p:u.pages})}</p><div class="chapter-bottom"><span>${t('words',{n:list.length})} · ${t('due')}: ${s.due}</span><span aria-hidden="true">↗</span></div></a>`;}).join('')}</div><section class="panel english-method"><h2>${t('dictionary')}</h2><p>${t('method')}</p><p class="helper">${t('intervals')}</p><p class="small-note">${t('pronunciation')}</p></section><section class="panel"><h2>${t('sources')}</h2><div class="english-links"><a class="secondary" href="${D.textbook}" target="_blank" rel="noopener">${t('textbook')} ↗</a><a class="secondary" href="${D.workbook}" target="_blank" rel="noopener">${t('workbook')} ↗</a><a class="secondary" href="${D.digitalDemo}" target="_blank" rel="noopener">${t('demo')} ↗</a><a class="secondary" href="#english/audio">${t('allAudio')} →</a></div><p class="small-note">${t('scope')}</p></section>`);
+  frame(`<section class="hero english-hero"><div><div class="eyebrow">Smiles 4 · ${t('dictionary')}</div><h1>${t('hero')}</h1><p>${t('intro')}</p><div class="hero-buttons">${studyButton()}<a class="secondary" href="#english/words">${t('browse')}</a></div><small>${t('collection',{n:D.words.length})}</small></div><div class="english-card-art" aria-hidden="true"><span>listen · remember · repeat</span><b>hello<span>!</span></b><small>привет · здраво</small><i>Aa</i></div></section>${metrics(all)}<div class="overview-row"><div><h2>${t('topics')}</h2><p>${t('local')}</p></div><a class="secondary" href="#english/custom">＋ ${t('own')}</a></div><div class="chapters english-topics">${D.topics.map(u=>{const list=D.words.filter(w=>w.unit===u.id),s=C.stats(list,state());return `<a href="#english/unit/${u.id}" class="chapter"><div class="chapter-top"><span class="chapter-icon blue" aria-hidden="true">Aa</span><span class="chapter-number">${u.id.padStart(2,'0')}</span></div><h3>${esc(title(u))}</h3><p class="chapter-desc">${t('page',{p:u.pages})}</p><div class="chapter-bottom"><span>${t('words',{n:list.length})} · ${t('due')}: ${s.due}</span><span aria-hidden="true">↗</span></div></a>`;}).join('')}</div><section class="panel english-method"><h2>${t('dictionary')}</h2><p>${t('method')}</p><p class="helper">${t('intervals')}</p><p class="small-note">${t('pronunciation')}</p></section><section class="panel"><h2>${t('sources')}</h2><div class="english-links"><a class="secondary" href="${D.textbook}" target="_blank" rel="noopener">${t('textbook')} ↗</a><a class="secondary" href="#english/workbook">${t('workbook')} →</a><a class="secondary" href="${D.digitalDemo}" target="_blank" rel="noopener">${t('demo')} ↗</a><a class="secondary" href="#english/audio">${t('allAudio')} →</a></div></section>`);
  }
  function searchBox(){return `<label class="english-search">${t('search')}<input type="search" id="english-search" autocomplete="off" placeholder="English · русский · српски"></label>`;}
- function listHTML(list){return `<div class="english-word-list">${list.map(w=>{const r=state().records[w.id],key=!r?'newWord':r.due<=Date.now()?'ready':'later';return `<article class="english-word-row" data-search="${esc(C.searchKey([w.en,w.ru,w.sr].join(' ')))}"><button class="word-sound" data-action="english-say" data-id="${esc(w.id)}" aria-label="${esc(t('listen')+': '+w.en)}">▶</button><div><b lang="en">${esc(w.en)}</b><span lang="ru">${esc(w.ru)}</span>${w.sr?`<small lang="sr-Cyrl">${esc(w.sr)}</small>`:''}<small class="word-audio-feedback" data-word-audio-status="${esc(w.id)}" aria-live="polite"></small></div><span class="word-status ${!r||r.due<=Date.now()?'word-due':''}">${t(key)}${w.page?`<small>${t('page',{p:w.page})}</small>`:''}</span></article>`;}).join('')}</div><p id="english-no-results" hidden>${t('noResults')}</p>`;}
+ function listHTML(list){return `<div class="english-word-list">${list.map(w=>{const r=state().records[w.id],key=!r?'newWord':r.due<=Date.now()?'ready':'later';return `<article class="english-word-row" data-search="${esc(C.searchKey([w.en,w.ru,w.sr].join(' ')))}"><button class="word-sound" data-action="english-say" data-id="${esc(w.id)}" aria-label="${esc(t('listen')+': '+w.en)}">▶</button><div><b lang="en">${esc(w.en)}</b>${w.form==='singular'||w.form==='plural'?`<small class="english-form-kind">${t(w.form)}</small>`:''}<span lang="ru">${esc(w.ru)}</span>${w.sr?`<small lang="sr-Cyrl">${esc(w.sr)}</small>`:''}<small class="word-audio-feedback" data-word-audio-status="${esc(w.id)}" aria-live="polite"></small></div><span class="word-status ${!r||r.due<=Date.now()?'word-due':''}">${t(key)}${w.page?`<small>${t('page',{p:w.page})}</small>`:''}${scope==='custom'?`<a class="english-word-edit" href="#english/custom/${esc(w.variantOf||w.id)}" aria-label="${esc(t('edit')+' '+w.en)}">${t('edit')}</a>`:''}</span></article>`;}).join('')}</div><p id="english-no-results" hidden>${t('noResults')}</p>`;}
  function audioStatus(word=false){return `<p id="${word?'english-word-status':'english-audio-status'}" class="small-note" role="status" aria-live="polite"></p><audio id="${word?'english-word-player':'english-player'}" controls preload="none" hidden></audio>`;}
  function trackLabel(track){return `${t('track',{n:track.id})}${track.page?' · '+t('page',{p:track.page}):''}${track.exercise?' · '+t('exercise',{n:track.exercise}):''}`;}
  function audioPanel(unit){
   const tracks=unit==='all'?D.tracks:D.tracks.filter(x=>x.unit===unit);
   return `<section class="panel english-audio-panel"><h2>${t('audio')}</h2><p class="helper">${t('audioIntro')}</p>${audioStatus()}<a id="english-publisher-player" class="quiet" href="${D.audioSource}" target="_blank" rel="noopener">${t('publisher')} ↗</a><div class="english-tracks">${tracks.map(track=>`<button class="audio-track" data-action="english-track" data-id="${track.id}"><span aria-hidden="true">▶</span><span>${esc(trackLabel(track))}${unit==='all'?`<small>${esc(topic(track.unit)?title(topic(track.unit)):t(track.unit==='starter'?'starter':'holiday'))}</small>`:''}</span></button>`).join('')}</div></section>`;
  }
- function vocabulary(unit){
-  scope=unit;const u=topic(unit),label=u?title(u):t(unit==='custom'?'own':'all');const list=words().filter(w=>C.inScope(w,unit));
-  frame(`${crumb(label)}<div class="overview-row"><div><div class="eyebrow">Smiles 4 · ${t('dictionary')}</div><h1 class="page-title">${esc(label)}</h1>${u?`<p class="helper">${t('page',{p:u.pages})} · ${esc(u.grammar)}</p>`:''}</div><div class="chapter-controls">${studyButton(unit)}<a class="secondary" href="#english/quiz/${esc(unit)}">${t('quizTab')} →</a>${['2','3'].includes(unit)?`<a class="quiet" href="#english/grammar/${unit==='2'?'present-continuous':'present-simple'}">${t('grammarTab')}</a>`:''}</div></div>${metrics(list)}<div class="english-study-layout"><section class="panel">${searchBox()}${!list.length?`<p>${t('emptyOwn')}</p>`:''}${listHTML(list)}${audioStatus(true)}<p class="small-note">${t('pronunciation')}</p></section>${u?audioPanel(unit):customForm()}</div>`);
+ function vocabulary(unit, editId){
+  scope=unit;const existing=unit==='custom'?state().customWords.find(w=>w.id===editId&&!w.variantOf):null;
+  if(existing){frame(`${crumb(t('own'))}${customForm(existing)}`);return;}
+  const u=topic(unit),label=u?title(u):t(unit==='custom'?'own':'all');const list=words().filter(w=>C.inScope(w,unit));
+  frame(`${crumb(label)}<div class="overview-row"><div><div class="eyebrow">Smiles 4 · ${t('dictionary')}</div><h1 class="page-title">${esc(label)}</h1>${u?`<p class="helper">${t('page',{p:u.pages})} · ${esc(u.grammar)}</p>`:''}</div><div class="chapter-controls">${studyButton(unit)}<a class="secondary" href="#english/quiz/${esc(unit)}">${t('quizTab')} →</a>${!u&&unit==='all'?`<a class="quiet" href="#english/custom">${t('own')} →</a>`:''}${['2','3'].includes(unit)?`<a class="quiet" href="#english/grammar/${unit==='2'?'present-continuous':'present-simple'}">${t('grammarTab')}</a>`:''}</div></div>${metrics(list)}<div class="english-study-layout"><section class="panel">${searchBox()}${!list.length?`<p>${t('emptyOwn')}</p>`:''}${listHTML(list)}${audioStatus(true)}<p class="small-note">${t('pronunciation')}</p></section>${u?audioPanel(unit):unit==='custom'?customForm():''}</div>`);
  }
- function customForm(){return `<section class="panel"><h2>${t('add')}</h2><form id="english-add-form" class="english-add-form"><label>${t('englishWord')}<input name="en" lang="en" required maxlength="80" autocomplete="off" autocapitalize="none" spellcheck="false"></label><label>${t('russian')}<input name="ru" lang="ru" required maxlength="160" autocomplete="off"></label><label>${t('serbian')}<input name="sr" lang="sr-Cyrl" maxlength="160" autocomplete="off"></label><label>${t('audioURL')}<input name="audio" type="url" placeholder="https://…/audio.mp3" maxlength="1500" inputmode="url" autocapitalize="none"></label><p class="small-note">${t('urlHelp')}</p><p id="english-form-status" role="status"></p><button class="secondary" type="submit">＋ ${t('save')}</button></form></section>`;}
+ function customForm(existing=null){
+  const plural=existing?state().customWords.find(w=>w.variantOf===existing.id):null;
+  return `<section class="panel english-custom-panel">
+   <h2>${t(existing?'editWord':'add')}</h2>
+   <form id="english-add-form" class="english-add-form" data-word="${esc(existing?.id||'')}">
+    <label>${t('englishWord')}<input name="en" lang="en" value="${esc(existing?.en)}" placeholder="wolf" required maxlength="80" autocomplete="off" autocapitalize="none" spellcheck="false"></label>
+    <label>${t('russian')}<input name="ru" lang="ru" value="${esc(existing?.ru)}" required maxlength="160" autocomplete="off"></label>
+    <label>${t('serbian')}<input name="sr" lang="sr-Cyrl" value="${esc(existing?.sr)}" maxlength="160" autocomplete="off"></label>
+    <details class="english-plural" ${plural?'open':''}>
+     <summary>${t('addPlural')}</summary>
+     <p class="small-note">${t('pluralHelp')}</p>
+     <label>${t('plural')}<input name="pluralEn" lang="en" value="${esc(plural?.en)}" placeholder="wolves" maxlength="80" autocomplete="off" autocapitalize="none" spellcheck="false"></label>
+     <label>${t('russian')}<input name="pluralRu" lang="ru" value="${esc(plural?.ru)}" maxlength="160" autocomplete="off"></label>
+     <label>${t('serbian')}<input name="pluralSr" lang="sr-Cyrl" value="${esc(plural?.sr)}" maxlength="160" autocomplete="off"></label>
+    </details>
+    <label>${t('audioURL')}<input name="audio" type="url" value="${esc(existing?.audio)}" placeholder="https://…/audio.mp3" maxlength="1500" inputmode="url" autocapitalize="none"></label>
+    <p class="small-note">${t('urlHelp')}</p><p id="english-form-status" role="status"></p>
+    <button class="secondary" type="submit">${t('save')}</button>
+    ${existing?`<a class="quiet" href="#english/custom">← ${t('cancelEdit')}</a>`:''}
+   </form></section>`;
+ }
  function nextDate(list){const dates=list.map(w=>state().records[w.id]?.due).filter(n=>n>Date.now());return dates.length?`<p class="helper">${t('return',{date:date(Math.min(...dates))})}</p>`:'';}
  function review(){
   const s=state().session;
@@ -99,12 +131,13 @@ function create(ctx){
   if(s.index>=s.ids.length){frame(`${crumb(t('dictionary'))}<section class="panel english-review"><div class="english-complete" aria-hidden="true">✓</div><h1>${t('finished')}</h1><p>${t('finishedText',{n:s.ids.length})}</p>${nextDate(s.ids.map(word).filter(Boolean))}<div class="hero-buttons">${studyButton(s.scope)}<a class="secondary" href="#english/quiz/recent">${t('recentTest')} →</a><a class="secondary" href="#english">${t('home')}</a></div></section>`);return;}
   const w=word(s.ids[s.index]);if(!w){if(commit({...state(),session:null}))home();return;}
   const r=state().records[w.id],nextStage=Math.min(5,(r?.stage||0)+1);
-  frame(`<div class="english-review-head"><a class="quiet" href="#english">← ${t('pause')}</a><span>${t('card',{n:s.index+1,total:s.ids.length})}</span></div><div class="progress-track"><div class="progress-fill" style="width:${100*s.index/s.ids.length}%"></div></div><section class="panel english-review"><div class="eyebrow">${t('recall')}</div><h1 class="english-flashword" lang="en">${esc(w.en)}</h1><div class="english-sound-actions"><button class="secondary" data-action="english-say" data-id="${esc(w.id)}">▶ ${t('listen')}</button><button class="quiet" data-action="english-say" data-id="${esc(w.id)}" data-slow="true">${t('slow')}</button></div>${audioStatus(true)}${s.revealed?`<div class="english-meaning"><b lang="ru">${esc(w.ru)}</b>${w.sr?`<span lang="sr-Cyrl">${esc(w.sr)}</span>`:''}</div><div class="english-rating">${[['again','tenMinutes'],['hard','tomorrow'],['know','days']].map(([rating,key])=>`<button class="${rating==='know'?'primary':'secondary'}" data-action="english-rate" data-rating="${rating}"><b>${t(rating)}</b><small>${t(key,{n:C.INTERVALS[nextStage-1]})}</small></button>`).join('')}</div>`:`<div class="english-reveal"><p>${t('method')}</p><button class="primary" data-action="english-reveal">${t('reveal')}</button></div>`}<p class="small-note">${w.page?'Smiles 4 · '+t('page',{p:w.page}):t('own')}</p></section><p class="small-note english-pronunciation">${t('pronunciation')}</p>`);
+  frame(`<div class="english-review-head"><a class="quiet" href="#english">← ${t('pause')}</a><span>${t('card',{n:s.index+1,total:s.ids.length})}</span></div><div class="progress-track"><div class="progress-fill" style="width:${100*s.index/s.ids.length}%"></div></div><section class="panel english-review"><div class="eyebrow">${t('recall')}</div><h1 class="english-flashword" lang="en">${esc(w.en)}</h1>${['singular','plural'].includes(w.form)?`<p class="small-note">${t(w.form)}</p>`: ''}<div class="english-sound-actions"><button class="secondary" data-action="english-say" data-id="${esc(w.id)}">▶ ${t('listen')}</button><button class="quiet" data-action="english-say" data-id="${esc(w.id)}" data-slow="true">${t('slow')}</button></div>${audioStatus(true)}${s.revealed?`<div class="english-meaning"><b lang="ru">${esc(w.ru)}</b>${w.sr?`<span lang="sr-Cyrl">${esc(w.sr)}</span>`:''}</div><div class="english-rating">${[['again','tenMinutes'],['hard','tomorrow'],['know','days']].map(([rating,key])=>`<button class="${rating==='know'?'primary':'secondary'}" data-action="english-rate" data-rating="${rating}"><b>${t(rating)}</b><small>${t(key,{n:C.INTERVALS[nextStage-1]})}</small></button>`).join('')}</div>`:`<div class="english-reveal"><p>${t('method')}</p><button class="primary" data-action="english-reveal">${t('reveal')}</button></div>`}<p class="small-note">${w.page?'Smiles 4 · '+t('page',{p:w.page}):t('own')}</p></section><p class="small-note english-pronunciation">${t('pronunciation')}</p>`);
  }
  function render(parts=[]){
-  stopMedia();currentTrack=null;section=parts[0]==='quiz'?'quiz':parts[0]==='grammar'?'grammar':'words';
+  stopMedia();currentTrack=null;section=['quiz','grammar','workbook'].includes(parts[0])?parts[0]:'words';
+  if(section==='workbook'&&workbook){workbook.render(parts[1]);return;}
   if(['quiz','grammar'].includes(parts[0])&&practice){practice.render(parts);return;}
-  if(parts[0]==='review')review();else if(parts[0]==='unit'&&topic(parts[1]))vocabulary(parts[1]);else if(parts[0]==='words')vocabulary('all');else if(parts[0]==='custom')vocabulary('custom');else if(parts[0]==='audio'){frame(`${crumb(t('audio'))}${audioPanel('all')}`);}else home();
+  if(parts[0]==='review')review();else if(parts[0]==='unit'&&topic(parts[1]))vocabulary(parts[1]);else if(parts[0]==='words')vocabulary('all');else if(parts[0]==='custom')vocabulary('custom',parts[1]);else if(parts[0]==='audio'){frame(`${crumb(t('audio'))}${audioPanel('all')}`);}else home();
  }
  function audioFailure(token=mediaToken){if(token!==mediaToken)return;clearTimeout(audioTimer);mediaToken++;if(audio){audio.onwaiting=audio.onstalled=audio.onplaying=audio.onpause=audio.onended=audio.onerror=null;audio.pause();}status(t('audioError'),true);}
  function playRemote(src,slow=false,wordId=null){
@@ -136,6 +169,7 @@ function create(ctx){
  }
  function handleClick(el){
   const action=el.dataset.action;if(!action?.startsWith('english-'))return false;if(practice?.handleClick(el))return true;
+  if(action==='english-workbook-open')workbook?.open();
   if(action==='english-start'){
    if(!hasSession()){
     const unit=el.dataset.unit||'all',ids=C.queue(words(),state(),unit);
@@ -157,20 +191,31 @@ function create(ctx){
   return true;
  }
  function handleSubmit(form){
-  if(practice?.handleSubmit(form))return;if(form.id!=='english-add-form')return;
-  const values=new FormData(form),en=String(values.get('en')||'').trim(),ru=String(values.get('ru')||'').trim(),sr=String(values.get('sr')||'').trim(),raw=String(values.get('audio')||'').trim(),url=C.audioURL(raw);
-  const feedback=document.querySelector('#english-form-status'),key=s=>s.toLocaleLowerCase().replace(/\s+/g,' ').trim();
-  if(!en||en.length>80||!ru||ru.length>160||sr.length>160||url===null){feedback.textContent=t('invalid');return;}
-  if(words().some(w=>key(w.en)===key(en))){feedback.textContent=t('duplicate');return;}
-  if(state().customWords.length>=300){feedback.textContent=t('limit');return;}
-  const w={id:'custom-'+Date.now().toString(36)+'-'+Math.random().toString(36).slice(2,7),unit:'custom',en,ru,sr,audio:url};
-  if(commit({...state(),customWords:[...state().customWords,w]})){render(['custom']);ctx.toast(t('saved'));}
+  if(form.id==='english-workbook-notes'){workbook?.store(form);return;}
+  if(practice?.handleSubmit(form))return;
+  if(form.id!=='english-add-form')return;
+  const values=new FormData(form);
+  const single={en:values.get('en'),ru:values.get('ru'),sr:values.get('sr'),audio:values.get('audio')};
+  const plural={en:values.get('pluralEn'),ru:values.get('pluralRu'),sr:values.get('pluralSr')};
+  const existing=form.dataset.word;
+  const result=C.saveCustomWords(state(),existing,{single,plural});
+  if(result.error){document.querySelector('#english-form-status').textContent=t(result.error);return;}
+  if(commit(result.state)){
+   if(existing)location.hash='english/custom';
+   else render(['custom']);
+   ctx.toast(t(existing?'changed':String(plural.en||'').trim()?'savedPlural':'saved'));
+  }
+ }
+ function handleChange(target){
+  if(target.id!=='english-workbook-page')return false;
+  workbook?.select(target.value);
+  return true;
  }
  function search(value){
   let count=0;const query=C.searchKey(value);document.querySelectorAll('[data-search]').forEach(el=>{el.hidden=!el.dataset.search.includes(query);if(!el.hidden)count++;});
   const empty=document.querySelector('#english-no-results');if(empty)empty.hidden=count>0;
  }
- return {render,handleClick,handleSubmit,search,stopMedia,hasSession};
+ return {render,handleClick,handleSubmit,handleChange,search,stopMedia,hasSession};
 }
 window.ValeEnglish={create};
 })();

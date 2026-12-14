@@ -1,7 +1,7 @@
 (() => {
 'use strict';
 const BOOK=window.VALE_BOOK, CORE=window.ValeCore, AVATAR=window.ValeAvatar, STORE='vale-study-book-v02';
-const APP_VERSION='0.15.1';
+const APP_VERSION='0.16.0';
 const TESTING=window.ValeTesting?.create(localStorage,STORE);
 const avatarStorage=TESTING?.avatarStorage(AVATAR.KEY)||localStorage;
 let switchingProgress=false;
@@ -455,6 +455,7 @@ document.addEventListener('input',e=>{
  }
 });
 document.addEventListener('change',async e=>{
+ if(english.handleChange?.(e.target))return;
  if(e.target.id==='inventor-import'){const file=e.target.files?.[0];e.target.value='';if(file)await inventors?.importFile(file);return;}
  if(expedition?.handleChange(e.target))return;
  if(nature?.handleChange(e.target))return;
@@ -463,7 +464,7 @@ document.addEventListener('change',async e=>{
  if(e.target.matches('[data-match]')){const q=currentTask(),r=record(q.id);r.draft.matches||=[];r.draft.matches[Number(e.target.dataset.match)]=e.target.value;delete feedback[q.id];persist();}
  if(e.target.matches('[data-setting]')){const key=e.target.dataset.setting;state[key]=key==='large'?e.target.value==='1':Number(e.target.value);persist();render();}
 });
-document.addEventListener('submit',e=>{if(['english-add-form','english-quiz-form'].includes(e.target.id)){e.preventDefault();english.handleSubmit(e.target);}});
+document.addEventListener('submit',e=>{if(['english-add-form','english-quiz-form','english-workbook-notes'].includes(e.target.id)){e.preventDefault();english.handleSubmit(e.target);}});
 document.addEventListener('input',e=>{if(e.target.id==='english-search')english.search(e.target.value);
  else if(e.target.id==='inventor-search')inventors?.search(e.target.value);});
 document.addEventListener('visibilitychange',()=>{if(document.hidden){english.stopMedia();expedition?.cleanup();}});

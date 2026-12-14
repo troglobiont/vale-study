@@ -1,11 +1,11 @@
 {
   "schemaVersion": 1,
   "appId": "io.github.troglobiont.valestudy",
-  "version": "0.15.1",
+  "version": "0.16.0",
   "nativeRuntime": 1,
   "minNativeVersion": "0.7.0",
   "bundle": {
-    "url": "https://github.com/troglobiont/vale-study/releases/download/v0.15.1/Vale-Study-update.zip",
-    "sha256": "f391367bf356d29c50515c10116cd54b2e559707119894ee5822435d2d4b64e7"
+    "url": "https://github.com/troglobiont/vale-study/releases/download/v0.16.0/Vale-Study-update.zip",
+    "sha256": "f1d31d8acd65ea067521b8a4928aae27a0bb252154339a865cbcd4ea9b04a480"
   }
 }

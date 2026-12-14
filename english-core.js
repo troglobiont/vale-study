@@ -1,7 +1,7 @@
-(function(root,factory){const api=factory(typeof module==='object'&&module.exports?require('./english-practice.js'):root.ValePractice);if(typeof module==='object'&&module.exports)module.exports=api;else root.ValeEnglishCore=api;})(typeof globalThis!=='undefined'?globalThis:this,function(P){
+(function(root,factory){const common=typeof module==='object'&&module.exports;const api=factory(common?require('./english-practice.js'):root.ValePractice,common?require('./english-workbook.js'):root.ValeEnglishWorkbook);if(typeof module==='object'&&module.exports)module.exports=api;else root.ValeEnglishCore=api;})(typeof globalThis!=='undefined'?globalThis:this,function(P,W){
 'use strict';
 const DAY=86400000,INTERVALS=[1,3,7,14,30];
-const fresh=()=>({schemaVersion:1,records:{},customWords:[],session:null,...P.fresh()});
+const fresh=()=>({schemaVersion:1,records:{},customWords:[],session:null,workbook:W?.normalise(),...P.fresh()});
 function audioURL(raw){
  if(!String(raw||'').trim())return '';
  try{const u=new URL(String(raw).trim());return u.protocol==='https:'&&!u.username&&!u.password?u.href:null;}catch{return null;}
@@ -15,10 +15,49 @@ function normalise(input){
  }
  const seen=new Set();
  if(Array.isArray(input.customWords))out.customWords=input.customWords.filter(w=>validWord(w)&&!seen.has(w.id)&&seen.add(w.id)).slice(0,300).map(w=>({...w,unit:'custom',audio:audioURL(w.audio)}));
+ for(const w of out.customWords) {
+  if(w.variantOf===w.id||!out.customWords.some(base=>base.id===w.variantOf&&!base.variantOf))delete w.variantOf;
+ }
+ out.workbook=W?.normalise(input.workbook);
  const s=input.session;
  if(s&&Array.isArray(s.ids)&&s.ids.length<=12&&s.ids.every(id=>typeof id==='string')&&new Set(s.ids).size===s.ids.length&&Number.isInteger(s.index)&&s.index>=0&&s.index<=s.ids.length)out.session={ids:s.ids,index:s.index,revealed:s.revealed===true,scope:typeof s.scope==='string'?s.scope:'all'};
  Object.assign(out,P.normalise(input));
  return out;
+}
+function saveCustomWords(state, currentId, entries, makeId = () => 'custom-'+Date.now().toString(36)+'-'+Math.random().toString(36).slice(2,9)){
+ const saved=state.customWords;
+ const existing=currentId?saved.find(word=>word.id===currentId&&!word.variantOf):null;
+ if(currentId&&!existing)return {error:'invalid'};
+ const linked=existing?saved.find(word=>word.variantOf===existing.id):null;
+ const rootId=existing?.id||makeId();
+ const clean=(entry,id)=>{
+  const field=name=>String(entry?.[name]||'').trim();
+  return {id,unit:'custom',en:field('en'),ru:field('ru'),sr:field('sr'),audio:audioURL(field('audio'))};
+ };
+ const single=clean(entries.single,rootId);
+ const plural=clean(entries.plural,linked?.id||rootId+'-plural');
+ const hasPlural=Boolean(plural.en||plural.ru||plural.sr||linked);
+ if(!validWord(single)||single.audio===null)return {error:'invalid'};
+ if(hasPlural&&!validWord(plural))return {error:'pluralInvalid'};
+ const edited=new Set([existing?.id,linked?.id]);
+ const other=saved.filter(w=>!edited.has(w.id));
+ const key=value=>value.normalize('NFKC').toLowerCase().replace(/\s+/g,' ').trim();
+ if(hasPlural)single.form='singular';
+ const newWords=hasPlural?[single,{...plural,form:'plural',variantOf:single.id}]:[single];
+ const names=new Set(other.map(w=>key(w.en))),ids=new Set(other.map(w=>w.id));
+ for(const word of newWords){
+  const name=key(word.en);
+  if(names.has(name)||ids.has(word.id))return {error:'duplicate'};
+  ids.add(word.id);
+ }
+ if(other.length+newWords.length>300)return {error:'limit'};
+ const replacements=new Map(newWords.map(word=>[word.id,word]));
+ const customWords=saved.map(word=>replacements.get(word.id)||word);
+ if(!existing)customWords.push(single);
+ if(hasPlural&&!linked){
+  customWords.splice(customWords.findIndex(word=>word.id===single.id)+1,0,newWords[1]);
+ }
+ return {state:{...state,customWords}};
 }
 function inScope(w,scope){return scope==='all'||String(w.unit)===String(scope);}
 function stats(words,state,now=Date.now()){
@@ -49,5 +88,5 @@ function rate(state,words,rating,now=Date.now()){
  const id=s.ids[s.index];if(!words.some(w=>w.id===id))return null;
  return {...state,records:{...state.records,[id]:schedule(state.records[id],rating,now)},session:{...s,index:s.index+1,revealed:false}};
 }
-return {DAY,INTERVALS,fresh,normalise,audioURL,searchKey,validWord,inScope,stats,progress,queue,schedule,rate};
+return {DAY,INTERVALS,fresh,normalise,audioURL,searchKey,validWord,saveCustomWords,inScope,stats,progress,queue,schedule,rate};
 });

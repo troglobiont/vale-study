@@ -35,7 +35,8 @@ function vocabularyQuestions(pool,all,limit=8,locale='ru',rng=Math.random){
   const alternatives=[...new Map([...shuffled(all.filter(x=>x.unit===w.unit),rng),...shuffled(all.filter(x=>x.unit!==w.unit),rng)].filter(x=>key(x.en)!==key(w.en)&&key(x[language])!==key(meaning)).map(x=>[key(x[language]),x[language]])).values()].filter(Boolean).slice(0,3);
   if(!alternatives.length)continue;
   const choices=shuffled([meaning,...alternatives],rng);
-  questions.push({id:'word-'+w.id,wordId:w.id,prompt:w.en,choices,answer:choices.indexOf(meaning)});
+  const form=['singular','plural'].includes(w.form)?w.form:null;
+  questions.push({id:'word-'+w.id,wordId:w.id,prompt:w.en,choices,answer:choices.indexOf(meaning),...(form?{form}:{})});
   if(questions.length>=Math.min(8,Math.max(1,limit)))break;
  }
  return questions;

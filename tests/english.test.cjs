@@ -14,4 +14,43 @@ test('resume survives JSON export and reload',()=>{const s=C.fresh();s.session={
 test('statistics distinguish new, due and future words at the exact boundary',()=>{const s=C.fresh();s.records[D.words[0].id]={stage:3,reviews:3,due:now,last:now};s.records[D.words[1].id]={stage:1,reviews:1,due:now+1,last:now};assert.deepEqual(C.stats(D.words.slice(0,3),s,now),{total:3,new:1,due:1,later:1,learned:1});});
 test('custom words and URL validation reject executable URLs and URL credentials',()=>{for(const u of ['javascript:alert(1)','data:audio/mp3;base64,AAAA','file:///tmp/a.mp3','http://example.com/a.mp3','https://user:pass@example.com/a.mp3'])assert.equal(C.audioURL(u),null);assert.equal(C.audioURL(''),'');const w={id:'custom-1',en:'hello',ru:'привет',sr:'здраво',audio:'https://example.com/a.mp3'};assert(C.validWord(w));const s=C.fresh();s.customWords=[w,w,{...w,id:'bad'}];assert.equal(C.normalise(s).customWords.length,1);});
 test('corrupt records or duplicate session cards cannot create a review loop',()=>{const s=C.fresh();s.records={x:{stage:-1,due:now,reviews:1},y:{stage:1,due:'bad',reviews:1}};s.session={ids:['x','x'],index:0};const n=C.normalise(s);assert.equal(n.session,null);assert.deepEqual(n.records,{});});
+test('custom singular and plural get independent cards, quiz questions and stable IDs',()=>{
+ const P=require('../english-practice.js'), prior=C.fresh();
+ prior.customWords=[{id:'custom-old',unit:'custom',en:'lynx',ru:'рысь',sr:'рис',audio:''}];
+ prior.records['custom-old']=C.schedule(null,'know',now);
+ const save=C.saveCustomWords(prior,null,{single:{en:' wolf ',ru:'волк',sr:'вук'},plural:{en:'wolves',ru:'волки',sr:'вукови'}},()=> 'custom-wolf');
+ assert(!save.error);
+ const words=save.state.customWords;
+ assert.deepEqual(words.map(w=>w.en),['lynx','wolf','wolves']);
+ assert.deepEqual(C.queue(words,save.state,'custom',now),['custom-wolf','custom-wolf-plural']);
+ const quiz=P.vocabularyQuestions(words.slice(1),[...D.words,...words],8,'ru',()=>.5);
+ assert.equal(quiz.length,2);
+ assert(quiz.some(q=>q.prompt==='wolves'&&q.form==='plural'&&q.choices[q.answer]==='волки'));
+ assert(quiz.some(q=>q.prompt==='wolf'&&q.form==='singular'&&q.choices[q.answer]==='волк'));
+ const persisted=C.normalise(JSON.parse(JSON.stringify(save.state)));
+ const edited=C.saveCustomWords(persisted,'custom-wolf',{single:{en:'wolf',ru:'волк'},plural:{en:'wolves',ru:'волки, стая волков'}});
+ assert.deepEqual(edited.state.customWords.map(w=>w.id),words.map(w=>w.id));
+ assert.deepEqual(edited.state.records,prior.records);
+ assert.deepEqual(prior.customWords.map(w=>w.en),['lynx']);
+});
+test('incomplete, conflicting or over-capacity pairs leave personal words unchanged',()=>{
+ const prior=C.fresh();
+ assert.deepEqual(C.saveCustomWords(prior,null,{single:{en:'wolf',ru:'волк'},plural:{en:'wolves'}}),{error:'pluralInvalid'});
+ assert.deepEqual(C.saveCustomWords(prior,null,{single:{en:'wolf',ru:'волк',audio:'http://example.com/x'}}),{error:'invalid'});
+ const entries={single:{en:'fish',ru:'рыба'},plural:{en:'fish',ru:'рыбы'}};
+ const first=C.saveCustomWords(prior,null,entries,()=> 'custom-fish').state;
+ assert.equal(first.customWords.length,2);
+ assert.notEqual(first.customWords[0].id,first.customWords[1].id);
+ assert.deepEqual(C.saveCustomWords(first,null,entries),{error:'duplicate'});
+ prior.customWords=Array.from({length:299},(_,i)=>({id:'custom-'+i,unit:'custom',en:'Entry '+i,ru:'Запись '+i,sr:'',audio:''}));
+ assert.deepEqual(C.saveCustomWords(prior,null,entries),{error:'limit'});
+ assert.equal(prior.customWords.length,299);
+});
+test('workbook notes preserve only numbered pages and survive reloading old progress',()=>{
+ const s=C.fresh();
+ s.workbook={page:88,notes:{'1':'Starter','88':'Final','89':'Extra'},done:['2',2,88,0,89]};
+ const restored=C.normalise(JSON.parse(JSON.stringify(s)));
+ assert.deepEqual(restored.workbook,{page:88,notes:{1:'Starter',88:'Final'},done:[2,88]});
+ assert.deepEqual(C.normalise({schemaVersion:1,customWords:[]}).workbook,{page:1,notes:{},done:[]});
+});
 console.log(JSON.stringify({status:'PASS',englishTests:passed,words:D.words.length,topics:D.topics.length,remoteAudioTracks:D.tracks.length}));
